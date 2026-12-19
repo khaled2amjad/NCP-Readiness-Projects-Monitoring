@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NCP Readiness Projects Monitoring</title>
+<meta name="description" content="A platform to monitor and coordinate water and wastewater infrastructure readiness projects. It lists projects with planned versus actual progress and schedule status, and each project has its own space for monthly reports, issues and delays, interdependencies and actions. Similar to a project portfolio dashboard, risk register and monthly progress reporting tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06141c);--ink:light-dark(#0d2230,#e4eef3);--mute:light-dark(#566b78,#9ab2be);--line:light-dark(#dbe6ec,#1c3644);--card:light-dark(#f3f8fa,#0b2330);--sea:light-dark(#0a4a6b,#08344c);--sea2:light-dark(#0e6a94,#0f5a7d);--acc:#f05a28;--g:#1f9d63;--a:#d99a00;--r:#d93a2b;--b:#2a7de1;--n:#8a9ba5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",Arial,sans-serif;overflow-x:clip}
+a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2,h3{line-height:1.15;margin:0}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:500;white-space:nowrap;color:#fff;background:var(--n)}
+.s-ahead{background:var(--b)}.s-on{background:var(--g)}.s-risk{background:var(--a)}.s-late{background:var(--r)}.s-nd{background:var(--n)}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--sea2);color:#fff;font-weight:500}
+.btn.ghost{background:transparent;color:inherit;border:1.5px solid var(--line)}
+.btn.warn{background:var(--r)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.tag{font-size:13px;color:var(--mute)}
+.sample{display:inline-block;font-size:13px;background:light-dark(#fff1d6,#3a2b06);color:light-dark(#7a5400,#ffd27a);padding:2px 8px;border-radius:6px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sea);color:#fff}
+header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(28px,4vw,44px);font-weight:700}
+header p{margin:6px 0 0;opacity:.85;max-width:62ch}
+#msg{display:none;margin-top:14px;background:rgba(255,255,255,.12);padding:10px 14px;border-radius:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:2px;margin-top:22px;background:rgba(255,255,255,.18);border-radius:14px;overflow:hidden}
+.figs div{background:var(--sea);padding:14px 16px}
+.figs b{display:block;font-size:34px;line-height:1.1}
+.figs span{font-size:14px;opacity:.85}
+.figs .hot b{color:#ffb199}
+</style>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>NCP Readiness Projects Monitoring</h1>
+    <p>Monitoring & Handover Team: project progress, operational readiness, interdependencies and open issues in one place.</p>
+   </div>
+   <a href="#home" class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.4);text-decoration:none">Portfolio</a>
+  </div>
+  <div id="msg"></div>
+  <div class="figs" id="figs"></div>
+ </div>
+</header>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1.5px solid var(--line);background:transparent;border-radius:99px;padding:8px 14px;min-height:40px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#q{flex:1;min-width:180px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:var(--bg)}
+.list{border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) 140px 150px;gap:14px;align-items:center;padding:14px 6px;border-bottom:1px solid var(--line);text-decoration:none}
+.row:hover{background:var(--card)}
+.num{font-size:20px;font-weight:700}
+.row.head{font-size:13px;color:var(--mute);padding-block:8px}
+.row.head:hover{background:none}
+.code{font-weight:700;color:var(--sea2);}
+.nm b{display:block;font-weight:500}.nm small{color:var(--mute);font-size:13px}
+.bar{position:relative;height:12px;background:var(--line);border-radius:6px}
+.bar i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--sea2);border-radius:6px}
+.bar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);border-radius:2px;margin-inline-start:-1px}
+.prog small{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.neg{color:var(--r);font-weight:500}.pos{color:var(--g);font-weight:500}
+.flag{font-size:13px;color:var(--r);font-weight:500}
+@media(max-width:900px){.row{grid-template-columns:36px minmax(0,1fr) auto auto;row-gap:6px}.row.head{display:none}.row .prog{grid-column:1/-1}.row .rdy,.row .fe,.row .flg{font-size:13px}.row .rdy,.row .fe,.row .flg{grid-column:auto}}
+.legend{font-size:13px;color:var(--mute);margin-top:10px;display:flex;gap:16px;flex-wrap:wrap}
+.legend i{display:inline-block;width:22px;height:8px;background:var(--sea2);border-radius:4px;vertical-align:middle;margin-inline-end:6px}
+.legend em{display:inline-block;width:3px;height:14px;background:var(--ink);vertical-align:middle;margin-inline-end:6px}
+.home main{background:var(--sea);color:#fff}
+.home .list{border-color:rgba(255,255,255,.8)}.home .row{border-color:rgba(255,255,255,.18)}.home .row:hover{background:rgba(255,255,255,.08)}
+.home .code{color:#a9dcff}.home .nm small,.home .row.head,.home .legend,.home .tag{color:rgba(255,255,255,.72)}.home .flag{color:#ffb199}
+.home #q{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);color:#fff}.home #q::placeholder{color:rgba(255,255,255,.65)}
+.home .chips button{border-color:rgba(255,255,255,.35);color:#fff}.home .chips button[aria-pressed=true]{background:#fff;color:var(--sea);border-color:#fff}
+.home .btn{background:#fff;color:var(--sea)}.home .pill{box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+.home .attn section{background:rgba(255,255,255,.08)}.home .attn a{border-color:rgba(255,255,255,.18)}.home .attn small,.home .attn p{color:rgba(255,255,255,.72)}.home .attn h3 span{color:#ffb199}
+.home .empty{border-color:rgba(255,255,255,.35);color:rgba(255,255,255,.8)}
+.empty{padding:36px 16px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px}
+</style>
+<main id="view" class="band"><div class="wrap"><div class="empty">Loading projects…</div></div></main>
+
+<style>
+.attn{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:34px}
+.attn section{background:var(--card);border-radius:14px;padding:16px 18px}
+.attn h3{font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
+.attn h3 span{color:var(--acc)}
+.attn a{display:block;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;font-size:15px}
+.attn a small{display:block;color:var(--mute);font-size:13px}
+.attn p{margin:0;color:var(--mute);font-size:14px}
+.ph{background:var(--card);border-radius:16px;padding:20px}
+.ph .t{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.ph h2{font-size:clamp(24px,3vw,34px)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:16px}
+.kv b{display:block;font-size:26px;line-height:1.2}
+.kv span{font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:4px;margin:20px 0 0;overflow-x:auto;border-bottom:2px solid var(--line)}
+.tabs button{flex:none;border:0;background:none;padding:12px 14px;min-height:44px;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.tabs sup{font-size:12px;color:var(--acc);margin-inline-start:3px}
+.tc{padding-top:20px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.box{border:1.5px solid var(--line);border-radius:14px;padding:16px 18px}
+.box h3{font-size:17px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.cmp{display:grid;gap:10px}
+.cmp div{display:grid;grid-template-columns:70px 1fr 48px;gap:10px;align-items:center;font-size:14px}
+.cmp .bar i.p{background:var(--n)}
+.rd{display:grid;gap:8px}
+.rd label{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;font-size:15px}
+.rd select{border:1.5px solid var(--line);border-radius:8px;padding:8px;min-height:40px;background:var(--bg);font-size:15px}
+.rd select.ok{border-color:var(--g)}.rd select.blk{border-color:var(--r);color:var(--r)}.rd select.ip{border-color:var(--b)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-weight:500;color:var(--mute);font-size:13px;padding:8px 6px;border-bottom:2px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.item{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.item.c{border-inline-start:5px solid var(--r)}.item.h{border-inline-start:5px solid var(--a)}
+.item .hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.item h4{margin:0;font-size:16px;font-weight:500}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:6px}
+.meta b{color:var(--ink);font-weight:500}
+.late-t{color:var(--r)!important;font-weight:500}
+.chip{font-size:12px;border-radius:6px;padding:2px 8px;background:var(--line)}
+.chip.c{background:var(--r);color:#fff}.chip.h{background:var(--a);color:#fff}
+.hist{margin:10px 0 0;padding:0;list-style:none;font-size:14px;border-top:1px dashed var(--line)}
+.hist li{padding:6px 0;border-bottom:1px dashed var(--line)}
+.hist small{color:var(--mute)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.sub{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.trend{display:grid;gap:10px}
+.trend div{display:grid;grid-template-columns:110px 1fr 120px;gap:10px;align-items:center;font-size:14px}
+.trend .two{display:grid;gap:3px}
+.trend .bar{height:9px}
+.warn{background:light-dark(#fde8e4,#3a120c);color:light-dark(#9a2412,#ffb4a5);border-radius:10px;padding:8px 12px;font-size:14px;margin-top:8px}
+.log{font-size:14px;list-style:none;padding:0;margin:0}
+.log li{padding:7px 0;border-bottom:1px solid var(--line)}
+.log small{color:var(--mute)}
+
+.ph h2{margin-top:6px}
+.dates{display:flex;flex-wrap:wrap;gap:10px 40px;margin-top:18px}
+.dates div{display:grid}.dates span,.pgh span{font-size:13px;color:var(--mute)}.dates b{font-size:22px}
+.pg{margin-top:18px}.pgh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.pgh b{font-size:28px;color:var(--sea2)}
+.bar.big{display:block;height:18px;border-radius:9px}.bar.big i{border-radius:9px}
+.ovw{display:grid;gap:20px}
+.ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0}
+.ppl div{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px}.ppl dt{font-size:13px}.ppl dd{font-size:18px;font-weight:500;margin-top:2px}
+.brief{border:1.5px solid var(--line);border-radius:14px;padding:16px 18px}.brief h3{font-size:17px;margin-bottom:8px}.brief p{margin:0;max-width:75ch;white-space:pre-line}
+.back{font-size:14px;text-decoration:none;color:var(--sea2);font-weight:500}
+.ph .tag{margin-top:6px}.hb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.who{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0 0;grid-template-columns:none}
+.who div{display:grid;gap:0}.who dt{font-size:13px}.who dd{font-weight:500}
+.kv b{font-size:22px}
+.ov{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:800px){.ov{grid-template-columns:minmax(0,1fr)}}
+.ov .box:first-child,.ov .box:nth-child(2){grid-column:auto}
+.tlbar{display:block;position:relative;height:14px;background:var(--line);border-radius:7px;margin:14px 0 10px}
+.tlbar i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--sea2);opacity:.35;border-radius:7px}
+.tlbar em{position:absolute;top:-6px;bottom:-6px;width:4px;border-radius:2px;margin-inline-start:-2px;background:var(--ink)}
+.tlbar em.mf{background:var(--g)}.tlbar em.mf.late{background:var(--r)}
+.tll{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}.tll b{color:var(--ink);font-size:15px}
+.tll span:nth-child(2){text-align:center}.tll span:last-child{text-align:end}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.steps li{border-radius:10px;padding:10px 8px;background:var(--line);display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.steps li b{font-size:14px;color:var(--ink)}
+.steps .st-ok{background:var(--g)}.steps .st-ip{background:var(--b)}.steps .st-blk{background:var(--r)}
+.steps .st-ok *,.steps .st-ip *,.steps .st-blk *{color:#fff}
+.steps .st-na{opacity:.55}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.steps li{grid-template-columns:1fr auto;align-items:center}.steps li b{order:2}}
+.lst{list-style:none;margin:0;padding:0}.lst li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}
+.lst li:first-child{border-top:0}.lst b{display:block;font-weight:500}.lst small{color:var(--mute);font-size:13px}
+.lnk{border:0;background:none;color:var(--sea2);font-weight:500;font-size:14px;padding:4px;min-height:32px}
+.rm{margin:0 0 6px}.ov h4{margin:10px 0 2px;font-size:14px;color:var(--mute);font-weight:500}.ov p{margin:0}
+.present .tabs,.present .ed,.present footer,.present .lnk,.present .back,.present header .top a{display:none}
+.present .ph{font-size:18px}.present .ph h2{font-size:clamp(30px,4vw,46px)}.present .kv b{font-size:28px}
+.present .box h3{font-size:20px}.present .lst b,.present .ov p{font-size:17px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.trend div{grid-template-columns:80px 1fr}.trend div>span:last-child{grid-column:1/-1;font-size:13px;color:var(--mute)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<footer class="band"><div class="wrap">
+ <span>Identifying a stakeholder associated with an issue or delay does not imply contractual liability. Records labelled “Sample” are fictional and only demonstrate the workflow.</span>
+ <span id="foot"></span>
+</div></footer>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(760px,94vw);max-height:90vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(4,20,30,.55)}
+dialog form{padding:20px;display:block}
+dialog h2{font-size:22px;margin-bottom:6px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+.fg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.fg label.wide{grid-column:1/-1}
+.fg label.ck{grid-template-columns:auto 1fr;align-items:center;gap:10px}
+.fg input,.fg select,.fg textarea{border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;background:var(--bg);color:var(--ink);width:100%}
+.fg input[type=checkbox]{width:22px;height:22px}
+.fg h4{grid-column:1/-1;margin:8px 0 0;font-size:15px;color:var(--ink);border-top:1px solid var(--line);padding-top:12px}
+.dfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;position:sticky;bottom:-20px;background:var(--bg);padding:12px 0 4px}
+.dfoot .sp{flex:1}
+#toast{position:fixed;bottom:20px;inset-inline-start:20px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+</style>
+<dialog id="dlg"><form id="dform" method="dialog"></form></dialog>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const COLS=['projects','issues','deps','actions','reports'];
+const S={};COLS.forEach(c=>S[c]={});
+const ST={on:'On track',late:'Delayed',ahead:'In advance'};
+const RD={ns:'Not started',ip:'In progress',ok:'Ready',blk:'Blocked',na:'Not applicable'};
+const RDK=[['construction','Construction'],['me','Mechanical / electrical'],['inter','Interconnections'],['test','Testing & commissioning'],['handover','Operational handover']];
+const PRI={c:'Critical',h:'High',m:'Medium',l:'Low'};
+const IST={open:'Open',prog:'In progress',closed:'Closed'};
+const ITY={issue:'Issue / obstacle',delay:'Delay'};
+const DTY={phys:'Physical connection',sched:'Schedule',oper:'Operational',power:'Electricity',permit:'Permits & approvals',hand:'Handover'};
+const DST={open:'Pending',done:'Done',blk:'Blocked'};
+const AST={open:'Open',esc:'Escalated',done:'Done'};
+const AKD={act:'Action',dec:'Management decision required'};
+const RST={draft:'Draft',review:'Under review',returned:'Returned for revision',approved:'Approved'};
+const SEC={water:'Water',ww:'Wastewater'};
+const TABS=[['status','Overview'],['issues','Issues & delays'],['actions','Actions & decisions'],['deps','Interdependencies'],['reports','Monthly reports'],['details','Project details']];
+
+let present=false;
+let db=null,usr=null,meId='',canEd=false,got=false,view='',tab='status',filt='all',q='',showClosed=false;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const thisMonth=()=>today().slice(0,7);
+const pD=s=>{if(!s)return null;const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const dd=(a,b)=>Math.round((pD(b)-pD(a))/864e5);
+const fD=s=>s?pD(s).toLocaleDateString('en-GB',{year:'numeric',month:'short',day:'numeric'}):'—';
+const fM=s=>s?pD(s).toLocaleDateString('en-GB',{year:'numeric',month:'long'}):'—';
+const fT=t=>new Date(t).toLocaleString('en-GB',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const num=v=>v===null||v===undefined||v===''?null:Number(v);
+const pct=v=>num(v)===null?'—':Math.round(v)+'%';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const arr=c=>Object.entries(S[c]).map(([id,d])=>Object.assign({id},d));
+const projs=()=>arr('projects').sort((a,b)=>String(a.code).localeCompare(String(b.code),undefined,{numeric:true}));
+const P=id=>S.projects[id];
+const pName=id=>{const p=P(id);return p?p.code+' '+p.name:'(deleted project)'};
+const overdue=(d,st)=>d&&st!=='done'&&st!=='closed'&&d<today();
+const varc=p=>num(p.actual)!==null&&num(p.planned)!==null?Math.round((p.actual-p.planned)*10)/10:null;
+const vtxt=v=>v===null?'—':`<span class="${v<0?'neg':'pos'}">${v>0?'+':''}${v}</span>`;
+const readiness=p=>{const r=p.readiness||{};let n=0,s=0;RDK.forEach(([k])=>{const v=r[k];if(v&&v!=='na'){n++;s+=v==='ok'?1:v==='ip'?.5:0}});return n?Math.round(s/n*100):null};
+const blocked=p=>RDK.some(([k])=>(p.readiness||{})[k]==='blk');
+const stOf=s=>ST[s]?s:'on';
+const pill=s=>`<span class="pill s-${stOf(s)}">${esc(ST[stOf(s)])}</span>`;
+const who=id=>id?esc(id):'—';
+const openIss=pid=>arr('issues').filter(i=>i.project===pid&&i.status!=='closed');
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+function msg(t){const e=$('#msg');e.textContent=t;e.style.display=t?'block':'none'}
+function stamp(o,a){o.log=[...(o.log||[]).slice(-40),{at:Date.now(),by:meId,a}];o.upd=Date.now();return o}
+async function put(col,id,data,a){
+ if(!db){toast('Cannot save: database not connected');return false}
+ try{await db.doc(col+'/'+id).set(stamp(JSON.parse(JSON.stringify(data)),a));toast('Saved');return true}
+ catch(e){toast('Could not save. You may not have edit permission.');return false}
+}
+async function del(col,id){try{await db.doc(col+'/'+id).delete();toast('Deleted');return true}catch(e){toast('Could not delete');return false}}
+
+/* names */
+const NM={};
+async function names(){}
+
+/* ---------- render ---------- */
+let raf=0;function sched(){cancelAnimationFrame(raf);raf=requestAnimationFrame(render)}
+let needLogin=false,sb=null;
+function loginView(){
+ view='login';$('#figs').innerHTML='';document.body.classList.remove('home');
+ $('#view').innerHTML=`<div class="wrap" style="max-width:520px"><div class="ph"><h2>Sign in</h2>
+ <p class="note">Use the email and password the administrator created for you.</p>
+ <form id="lf" class="fg" style="grid-template-columns:1fr"><label><span>Email</span><input id="le" type="email" autocomplete="email" required></label>
+ <label><span>Password</span><input id="lp" type="password" autocomplete="current-password" required></label>
+ <button class="btn" id="lb">Sign in</button></form><p class="note" id="lm"></p></div></div>`;
+ $('#lf').onsubmit=async e=>{e.preventDefault();$('#lb').disabled=true;$('#lm').textContent='Signing in…';
+  const{data,error}=await sb.auth.signInWithPassword({email:$('#le').value.trim(),password:$('#lp').value});
+  $('#lb').disabled=false;
+  if(error){$('#lm').textContent='Sign-in failed: '+(error.message||'check email and password');return}
+  start(data.session)};
+}
+function render(){
+ if(needLogin){if(view!=='login')loginView();return}
+ const h=location.hash.slice(1);const pid=h.startsWith('p-')?h.slice(2):'';
+ const key=pid?'p:'+pid:'home';
+ if(key!==view){view=key;shell(pid);window.scrollTo(0,0)}
+ document.body.classList.toggle('home',!pid);
+ figs();
+ if(pid)fillProject(pid);else fillHome();
+ $('#foot').innerHTML=`${esc(meId)} · <button class="btn ghost sm" data-act="signOut">Sign out</button> `+(canEd&&arr('projects').some(p=>p.sample)||canEd&&COLS.some(c=>arr(c).some(x=>x.sample))?'<button class="btn ghost sm" data-act="clearSample">Delete sample data</button>':'');
+ names();
+}
+
+function figs(){
+ const ps=projs();if(!got){$('#figs').innerHTML='';return}
+ const c=s=>ps.filter(p=>stOf(p.status)===s).length;
+ const iss=arr('issues').filter(i=>i.status!=='closed'&&(i.priority==='c'));
+ const od=arr('actions').filter(a=>overdue(a.due,a.status));
+ const dec=arr('actions').filter(a=>a.kind==='dec'&&a.status!=='done');
+ const F=[[ps.length,'Projects'],[c('on'),'On track'],[c('late'),'Delayed',c('late')],[c('ahead'),'In advance']];
+ $('#figs').innerHTML=F.map(([n,l,h])=>`<div class="${h?'hot':''}"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+
+function shell(pid){
+ const v=$('#view');
+ if(!pid){v.innerHTML=`<div class="wrap">
+  <div class="ctl"><div class="chips" id="chips">${[['all','All projects'],['water','Water'],['ww','Wastewater']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${filt===k}">${l}</button>`).join('')}</div>
+  <input id="q" type="search" placeholder="Search by code, name, agency or contractor" value="${esc(q)}">
+  <button class="btn" data-act="newP">+ New project</button></div>
+  <div class="list" id="list"></div>
+  <div class="legend"><span>Operational readiness is tracked separately from progress</span></div>
+  <div class="attn" id="attn"></div></div>`;return}
+ v.innerHTML=`<div class="wrap"><div class="ph" id="ph"></div>
+  <div class="tabs" role="tablist" id="tabs"></div><div class="tc" id="tc"></div></div>`;
+}
+
+function fillHome(){
+ const L=$('#list');if(!L)return;
+ if(!got){L.innerHTML='<div class="empty">Loading projects…</div>';return}
+ const qq=q.trim().toLowerCase();
+ const ps=projs().filter(p=>(filt==='all'||p.sector===filt)&&(!qq||[p.code,p.name,p.agency,p.contractor].join(' ').toLowerCase().includes(qq)));
+ if(!projs().length){L.innerHTML='<div class="empty">No projects yet. Add the first one with “New project”.</div>';$('#attn').innerHTML='';return}
+ L.innerHTML=`<div class="row head"><span>No.</span><span>Project</span><span>Responsible</span><span>Status</span></div>`+
+ (ps.length?ps.map((p,n)=>`<a class="row" href="#p-${esc(p.id)}">
+   <span class="num">${n+1}</span>
+   <span class="nm"><b>${esc(p.name)}</b><small>${esc(p.code)} · ${esc(SEC[p.sector]||'')}${p.sample?' · <span class="sample">Sample</span>':''}</small></span>
+   <span>${esc(p.agency||'—')}</span>
+   <span>${pill(p.status)}</span></a>`).join(''):'<div class="empty">No projects match your search.</div>');
+ // attention
+ const lk=(pid,t,a,b)=>`<a href="#p-${esc(pid)}" data-tab="${t}">${esc(a)}<small>${b}</small></a>`;
+ const ci=arr('issues').filter(i=>i.status!=='closed'&&(i.priority==='c'||i.priority==='h')).sort((a,b)=>(a.priority>b.priority?1:-1));
+ const oa=arr('actions').filter(a=>overdue(a.due,a.status)).sort((a,b)=>a.due<b.due?-1:1);
+ const dc=arr('actions').filter(a=>a.kind==='dec'&&a.status!=='done');
+ const da=arr('deps').filter(d=>d.status!=='done').map(d=>{const pv=P(d.to);const why=[];if(d.status==='blk')why.push('Link blocked');if(pv&&pv.status==='late')why.push(`${pv.code} ${ST[pv.status]}`);if(overdue(d.deadline,d.status))why.push('Past required date');return{d,why}}).filter(x=>x.why.length);
+ const sec=(t,items,empty)=>`<section><h3>${t}<span>${items.length}</span></h3>${items.length?items.slice(0,6).join(''):`<p>${empty}</p>`}</section>`;
+ $('#attn').innerHTML=
+  sec('Critical & high issues',ci.map(i=>lk(i.project,'issues',(P(i.project)?.code||'')+' · '+i.title,`${PRI[i.priority]} · open ${i.identified?dd(i.identified,today()):'—'} days · Resolution owner: ${esc(i.owner||'—')}`)),'No open critical issues.')+
+  sec('Overdue actions',oa.map(a=>lk(a.project,'actions',(P(a.project)?.code||'')+' · '+a.title,`Due ${fD(a.due)} · ${esc(a.owner||'—')}`)),'All actions are within their due dates.')+
+  sec('Management decisions required',dc.map(a=>lk(a.project,'actions',(P(a.project)?.code||'')+' · '+a.title,`Decision authority: ${esc(a.authority||'—')} · ${fD(a.due)}`)),'No pending decisions.')+
+  sec('Interdependency alerts',da.map(({d,why})=>lk(d.from,'deps',`${P(d.from)?.code||'?'} depends on ${P(d.to)?.code||'?'}`,esc(why.join(' · ')))),'No interdependencies at risk.');
+}
+
+function fillProject(pid){
+ const p=P(pid),ph=$('#ph');if(!ph)return;
+ if(!got){ph.innerHTML='Loading…';return}
+ if(!p){ph.innerHTML='<p>This project does not exist.</p><a class="btn" href="#home">Back to portfolio</a>';$('#tabs').innerHTML='';$('#tc').innerHTML='';return}
+ if(present)tab='status';
+ const r=readiness(p),slip=p.baselineEnd&&p.forecastEnd?dd(p.baselineEnd,p.forecastEnd):null;
+ const oi=openIss(pid),oa=arr('actions').filter(a=>a.project===pid&&overdue(a.due,a.status));
+ const a=num(p.actual);
+ ph.innerHTML=`<div class="t"><div><a href="#home" class="back">← All projects</a><h2>${esc(p.name)}</h2><div class="tag"><span class="code">${esc(p.code)}</span> · ${esc(SEC[p.sector]||'')}${p.agency?' · '+esc(p.agency):''} ${p.sample?'<span class="sample">Sample data</span>':''}</div></div>
+  <div class="hb">${pill(p.status)}<button class="btn sm" data-act="present">${present?'Exit presentation':'Present'}</button><button class="btn ghost sm ed" data-act="editP" data-id="${esc(pid)}">Edit</button></div></div>
+  <div class="dates"><div><span>Start date</span><b>${fD(p.start)}</b></div><div><span>Expected finish date</span><b class="${p.forecastEnd&&p.baselineEnd&&p.forecastEnd>p.baselineEnd?'neg':''}">${fD(p.forecastEnd||p.baselineEnd)}</b></div></div>
+  <div class="pg"><div class="pgh"><span>Progress</span><b>${a===null?'—':Math.round(a)+'%'}</b></div><span class="bar big"><i style="width:${Math.min(100,a||0)}%"></i></span></div>`;
+ const cnt={issues:oi.length,actions:arr('actions').filter(a=>a.project===pid&&a.status!=='done').length,deps:arr('deps').filter(d=>(d.from===pid||d.to===pid)&&d.status!=='done').length,reports:arr('reports').filter(x=>x.project===pid&&x.status==='review').length};
+ $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab-b="${k}" aria-selected="${tab===k}">${l}${cnt[k]?`<sup>${cnt[k]}</sup>`:''}</button>`).join('');
+ const f={status:tOverview,items:tItems,reports:tReports,deps:tDeps,issues:tIssues,actions:tActions,log:tLog,details:tDetails}[tab]||tOverview;
+ $('#tc').innerHTML=f(p,pid);
+}
+
+function tOverview(p,pid){
+ return `<div class="ovw">
+ <dl class="ppl"><div><dt>Contractor</dt><dd>${esc(p.contractor||'—')}</dd></div><div><dt>Consultant</dt><dd>${esc(p.consultant||'—')}</dd></div><div><dt>Responsible</dt><dd>${esc(p.agency||'—')}</dd></div></dl>
+ <section class="brief"><h3>About the project</h3>${p.brief?`<p>${esc(p.brief)}</p>`:`<p class="tag">No brief yet. Click <b>Edit</b> at the top and fill in “Project brief”.</p>`}</section>
+ </div>`;
+}
+
+function tDetails(p,pid){
+ const r=p.readiness||{};
+ return `<div class="grid2">
+ <div class="box"><h3>Contract information <button class="btn ghost sm" data-act="editP" data-id="${esc(pid)}">Edit</button></h3><dl>
+  <dt>Responsible</dt><dd>${esc(p.agency||'—')}</dd><dt>Contractor</dt><dd>${esc(p.contractor||'—')}</dd><dt>Consultant</dt><dd>${esc(p.consultant||'—')}</dd>
+  <dt>Start date</dt><dd>${fD(p.start)}</dd><dt>Contract completion</dt><dd>${fD(p.baselineEnd)}</dd><dt>Forecast completion</dt><dd>${fD(p.forecastEnd)}</dd>
+  <dt>On critical path</dt><dd>${p.critical?'Yes':'No'}</dd></dl>
+  ${p.notes?`<p class="note">${esc(p.notes)}</p>`:''}</div>
+ <div class="box"><h3>Update operational readiness</h3><div class="rd">
+  ${RDK.map(([k,l])=>`<label>${l}<select id="rd-${k}" data-rd="${k}" data-id="${esc(pid)}" class="${esc(r[k]||'')}">${Object.entries(RD).map(([a,b])=>`<option value="${a}"${(r[k]||'ns')===a?' selected':''}>${b}</option>`).join('')}</select></label>`).join('')}
+  </div></div></div>
+ <div style="margin-top:20px">${tItems(p,pid)}</div>
+ <div style="margin-top:20px">${tLog(p,pid)}</div>`;
+}
+
+function tItems(p,pid){
+ const C=p.components||[],M=p.milestones||[];
+ return `<div class="box" style="margin-bottom:20px"><h3>Components & quantities<button class="btn sm" data-act="newC" data-id="${esc(pid)}">+ Add component</button></h3>
+ ${C.length?`<div class="scroll"><table class="stack"><thead><tr><th>Component</th><th>Unit</th><th>Total qty</th><th>Completed</th><th>Progress</th><th></th></tr></thead><tbody>
+ ${C.map((c,i)=>{const r=num(c.qty)?Math.round((num(c.done)||0)/c.qty*100):null;return `<tr><td>${esc(c.name)}</td><td>${esc(c.unit)}</td><td>${esc(c.qty??'—')}</td><td>${esc(c.done??'—')}</td><td>${r===null?'—':`<span class="bar" style="display:inline-block;width:80px;vertical-align:middle"><i style="width:${Math.min(100,r)}%"></i></span> ${r}%`}</td><td><button class="btn ghost sm" data-act="editC" data-id="${esc(pid)}" data-i="${i}">Edit</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="tag">No components yet: pipelines, pumping stations, reservoirs…</p>'}</div>
+ <div class="box"><h3>Milestones<button class="btn sm" data-act="newM" data-id="${esc(pid)}">+ Add milestone</button></h3>
+ ${M.length?`<div class="scroll"><table class="stack"><thead><tr><th>Milestone</th><th>Baseline</th><th>Forecast</th><th>Status</th><th></th></tr></thead><tbody>
+ ${M.map((m,i)=>{const s=m.done?'Done':overdue(m.forecast||m.baseline,'')?'Late':'Upcoming';return `<tr><td>${esc(m.name)}</td><td>${fD(m.baseline)}</td><td>${fD(m.forecast)}${m.baseline&&m.forecast&&dd(m.baseline,m.forecast)>0?` <span class="flag">+${dd(m.baseline,m.forecast)}</span>`:''}</td><td>${s==='Late'?`<span class="flag">${s}</span>`:s}</td><td><button class="btn ghost sm" data-act="editM" data-id="${esc(pid)}" data-i="${i}">Edit</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="tag">No milestones recorded.</p>'}</div>`;
+}
+
+function tReports(p,pid){
+ const R=arr('reports').filter(r=>r.project===pid).sort((a,b)=>a.month<b.month?1:-1);
+ const asc=[...R].reverse();
+ return `<div class="sub"><p class="tag" style="margin:0">New reports are pre-filled from the project and the last report; open issues and actions come from the continuous registers.</p><button class="btn" data-act="newR" data-id="${esc(pid)}">+ New monthly report</button></div>
+ ${R.length?`<div class="grid2"><div class="box"><h3>Reports</h3><div class="scroll"><table class="stack"><thead><tr><th>Month</th><th>Status</th><th>Planned</th><th>Actual</th><th>Variance</th><th></th></tr></thead><tbody>
+ ${R.map(r=>`<tr><td>${fM(r.month)}${r.sample?' <span class="sample">Sample</span>':''}</td><td>${esc(RST[r.status]||'')}</td><td>${pct(r.planned)}</td><td>${pct(r.actual)}</td><td>${vtxt(varc(r))}</td><td><button class="btn ghost sm" data-act="openR" data-id="${esc(r.id)}">Open</button></td></tr>`).join('')}
+ </tbody></table></div></div>
+ <div class="box"><h3>Progress trend & forecast completion</h3><div class="trend">
+ ${asc.map((r,i)=>{const pr=asc[i-1];const ch=pr&&pr.forecastEnd&&r.forecastEnd?dd(pr.forecastEnd,r.forecastEnd):0;const mo=pr&&num(pr.actual)!==null&&num(r.actual)!==null?Math.round((r.actual-pr.actual)*10)/10:null;
+  return `<div><span>${fM(r.month)}</span><span class="two"><span class="bar"><i class="p" style="width:${Math.min(100,num(r.planned)||0)}%;background:var(--n)"></i></span><span class="bar"><i style="width:${Math.min(100,num(r.actual)||0)}%"></i></span></span><span>${mo!==null?`+${mo} this month`:''}${ch?` · <span class="${ch>0?'neg':'pos'}">forecast ${ch>0?'+':''}${ch} days</span>`:''}</span></div>`}).join('')}
+ </div><p class="note">Grey bar: planned · Blue bar: actual.</p></div></div>`:'<div class="empty">No reports for this project yet.</div>'}`;
+}
+
+function tDeps(p,pid){
+ const D=arr('deps').filter(d=>d.from===pid||d.to===pid);
+ return `<div class="sub"><p class="tag" style="margin:0">Record verified interdependencies only. Do not assume links from project names.</p><button class="btn" data-act="newD" data-id="${esc(pid)}">+ New interdependency</button></div>
+ ${D.length?D.map(d=>{const mine=d.from===pid,other=mine?d.to:d.from,op=P(other);const warn=[];
+  if(mine&&op&&op.status==='late')warn.push(`${op.code} is “${ST[op.status]}” and may affect this project.`);
+  if(!mine&&p.status==='late')warn.push(`A delay on this project may affect ${op?op.code:'the linked project'}.`);
+  if(d.status==='blk')warn.push('This interdependency is currently blocked.');if(overdue(d.deadline,d.status))warn.push('Required date has passed.');
+  return `<div class="item"><div class="hd"><h4>${mine?'Depends on':'Required by'}: <a href="#p-${esc(other)}">${esc(pName(other))}</a></h4><span>${op?pill(op.status):''} <span class="chip">${esc(DST[d.status]||'')}</span></span></div>
+  <div class="meta"><span>Type: <b>${esc(DTY[d.type]||'')}</b></span><span>Stakeholder: <b>${esc(d.stakeholder||'—')}</b></span><span class="${overdue(d.deadline,d.status)?'late-t':''}">Required by: <b>${fD(d.deadline)}</b></span>${d.sample?'<span class="sample">Sample</span>':''}</div>
+  ${d.req?`<p style="margin:8px 0 0">${esc(d.req)}</p>`:''}${d.impact?`<p class="note">Potential impact: ${esc(d.impact)}</p>`:''}
+  ${warn.map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
+  <div class="acts"><button class="btn ghost sm" data-act="editD" data-id="${esc(d.id)}">Edit</button></div></div>`}).join(''):'<div class="empty">No interdependencies recorded for this project.</div>'}`;
+}
+
+function tIssues(p,pid){
+ const all=arr('issues').filter(i=>i.project===pid);
+ const I=all.filter(i=>showClosed||i.status!=='closed').sort((a,b)=>(a.status==='closed')-(b.status==='closed')||'chml'.indexOf(a.priority)-'chml'.indexOf(b.priority));
+ const closedN=all.filter(i=>i.status==='closed').length;
+ return `<div class="sub"><div class="chips"><button data-act="togClosed" aria-pressed="${showClosed}">${showClosed?'Hide closed':'Show closed ('+closedN+')'}</button></div><button class="btn" data-act="newI" data-id="${esc(pid)}">+ Issue or delay</button></div>
+ <p class="note" style="margin:-6px 0 14px">The register is continuous across months: an issue stays open, with its full history, until it is closed.</p>
+ ${I.length?I.map(i=>{const age=i.identified?dd(i.identified,i.status==='closed'&&i.closedOn?i.closedOn:today()):null;
+  return `<div class="item ${i.status!=='closed'?esc(i.priority):''}"><div class="hd"><h4><span class="tag">${esc(i.no||'')}</span> ${esc(i.title)}</h4><span><span class="chip ${esc(i.priority)}">${esc(PRI[i.priority]||'')}</span> <span class="chip">${esc(ITY[i.type]||'')}</span> <span class="chip">${esc(IST[i.status]||'')}</span></span></div>
+  ${i.desc?`<p style="margin:8px 0 0">${esc(i.desc)}</p>`:''}
+  <div class="meta"><span>Associated stakeholder: <b>${esc(i.assoc||'—')}</b></span><span>Resolution owner: <b>${esc(i.owner||'—')}</b></span><span>Follow-up: <b>${esc(i.follow||'—')}</b></span>
+  <span>Age: <b>${age===null?'—':age+' days'}</b></span><span class="${overdue(i.deadline,i.status)?'late-t':''}">Deadline: <b>${fD(i.deadline)}</b></span>${i.type==='delay'&&i.delayDays?`<span>Delay: <b>${esc(i.delayDays)} days</b></span>`:''}${i.sample?'<span class="sample">Sample</span>':''}</div>
+  ${i.action?`<p class="note">Action: ${esc(i.action)}</p>`:''}${i.type==='delay'&&i.recovery?`<p class="note">Recovery measures: ${esc(i.recovery)}</p>`:''}
+  ${(i.hist||[]).length?`<ul class="hist">${[...i.hist].reverse().slice(0,4).map(h=>`<li>${esc(h.t)} <small>· ${fT(h.at)} · ${who(h.by)}</small></li>`).join('')}</ul>`:''}
+  <div class="acts"><button class="btn ghost sm" data-act="noteI" data-id="${esc(i.id)}">Add update</button><button class="btn ghost sm" data-act="editI" data-id="${esc(i.id)}">Edit</button>${i.status!=='closed'?`<button class="btn ghost sm" data-act="closeI" data-id="${esc(i.id)}">Close</button>`:''}</div></div>`}).join(''):'<div class="empty">No open issues for this project.</div>'}`;
+}
+
+function tActions(p,pid){
+ const A=arr('actions').filter(a=>a.project===pid).sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.due||'9').localeCompare(String(b.due||'9')));
+ return `<div class="sub"><p class="tag" style="margin:0">Each action has an owner, due date and evidence of closure. Decisions required appear for management on the portfolio page.</p><button class="btn" data-act="newA" data-id="${esc(pid)}">+ Action or decision</button></div>
+ ${A.length?`<div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Type</th><th>Owner</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>
+ ${A.map(a=>`<tr><td>${esc(a.title)}${a.issue&&S.issues[a.issue]?`<br><small class="tag">Linked to ${esc(S.issues[a.issue].no||'')}</small>`:''}${a.sample?' <span class="sample">Sample</span>':''}</td><td>${esc(AKD[a.kind]||'')}${a.kind==='dec'&&a.authority?`<br><small class="tag">${esc(a.authority)}</small>`:''}</td><td>${esc(a.owner||'—')}</td><td class="${overdue(a.due,a.status)?'late-t':''}">${fD(a.due)}</td><td>${esc(AST[a.status]||'')}</td>
+ <td><button class="btn ghost sm" data-act="editA" data-id="${esc(a.id)}">Edit</button>${a.status!=='done'?` <button class="btn ghost sm" data-act="doneA" data-id="${esc(a.id)}">Done</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No actions or decisions recorded.</div>'}`;
+}
+
+function tLog(p,pid){
+ const L=[];const add=(o,lab)=>(o.log||[]).forEach(e=>L.push({...e,lab}));
+ add(p,'Project details');
+ arr('issues').filter(i=>i.project===pid).forEach(i=>add(i,i.no||'Issue'));
+ arr('actions').filter(a=>a.project===pid).forEach(a=>add(a,'Action: '+a.title));
+ arr('reports').filter(r=>r.project===pid).forEach(r=>add(r,'Report '+fM(r.month)));
+ arr('deps').filter(d=>d.from===pid||d.to===pid).forEach(d=>add(d,'Interdependency'));
+ L.sort((a,b)=>b.at-a.at);
+ return `<div class="box"><h3>Changes & approvals audit trail</h3>${L.length?`<ul class="log">${L.slice(0,40).map(e=>`<li>${esc(e.a)} · <b>${esc(e.lab)}</b><br><small>${fT(e.at)} · ${who(e.by)}</small></li>`).join('')}</ul>`:'<p class="tag">No changes recorded yet.</p>'}</div>`;
+}
+
+/* ---------- forms ---------- */
+const DLG=$('#dlg'),DF=$('#dform');
+function fld(f,v){
+ const[k,l,t,o]=f;if(t==='h')return `<h4>${esc(l)}</h4>`;
+ const id='f-'+k;let c;
+ if(t==='textarea')c=`<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
+ else if(t==='select')c=`<select id="${id}">${Object.entries(o).map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v??'')?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+ else if(t==='check')c=`<input type="checkbox" id="${id}"${v?' checked':''}>`;
+ else c=`<input id="${id}" type="${t}" value="${esc(v??'')}"${t==='number'?' step="any" inputmode="decimal"':''}>`;
+ return `<label class="${t==='textarea'?'wide':''}${t==='check'?' ck':''}">${t==='check'?c+`<span>${esc(l)}</span>`:`<span>${esc(l)}</span>`+c}</label>`;
+}
+function collect(fields){const o={};fields.forEach(([k,,t])=>{if(t==='h')return;const e=$('#f-'+k);if(!e)return;o[k]=t==='check'?e.checked:t==='number'?num(e.value):e.value.trim()});return o}
+function form({title,note,fields,vals,save,remove,extra,buttons,ro}){
+ vals=vals||{};
+ DF.innerHTML=`<h2>${esc(title)}</h2>${note?`<p class="note">${note}</p>`:''}<div class="fg">${fields.map(f=>fld(f,vals[f[0]])).join('')}</div>${extra||''}
+ <div class="dfoot">${ro?'':'<button class="btn" value="save" id="d-save">Save</button>'}${(buttons||[]).map((b,i)=>`<button class="btn ${b.cls||'ghost'}" type="button" data-b="${i}">${esc(b.l)}</button>`).join('')}<span class="sp"></span>${remove?'<button class="btn ghost" type="button" id="d-del">Delete</button>':''}<button class="btn ghost" type="button" id="d-x">Close</button></div>`;
+ if(ro)DF.querySelectorAll('.fg input,.fg select,.fg textarea').forEach(e=>e.disabled=true);
+ DF.onsubmit=async e=>{e.preventDefault();const v=collect(fields);const b=$('#d-save');b.disabled=true;if(await save(v)!==false)DLG.close();else b.disabled=false};
+ $('#d-x').onclick=()=>DLG.close();
+ (buttons||[]).forEach((b,i)=>DF.querySelector(`[data-b="${i}"]`).onclick=async()=>{if(await b.fn(collect(fields))!==false)DLG.close()});
+ if(remove){const d=$('#d-del');d.onclick=async()=>{if(!d.dataset.c){d.dataset.c=1;d.textContent='Confirm delete?';d.classList.add('warn');return}if(await remove()!==false)DLG.close()}}
+ DLG.showModal();
+}
+const opts=(o,blank)=>Object.assign(blank?{'':blank}:{},o);
+const projOpts=ex=>{const o={};projs().forEach(p=>{if(p.id!==ex)o[p.id]=p.code+' · '+p.name});return o};
+
+const PF=[['code','Project code','text'],['name','Project name','text'],['sector','Sector','select',SEC],['agency','Implementing agency (WAJ / AWC / YWC…)','text'],['contractor','Contractor','text'],['consultant','Consultant','text'],
+ ['start','Start date','date'],['baselineEnd','Baseline completion date','date'],['forecastEnd','Forecast completion date','date'],['planned','Planned progress %','number'],['actual','Progress % (shown on project page)','number'],['status','Schedule status','select',ST],['critical','Project is on the critical path','check'],['brief','Project brief (shown in Overview)','textarea'],['notes','Internal notes','textarea']];
+const IF=[['type','Type','select',ITY],['priority','Priority','select',PRI],['title','Title','text'],['status','Status','select',IST],['desc','Description','textarea'],['identified','Date identified','date'],['deadline','Target resolution date','date'],
+ ['impact','Impact','textarea'],['h','Stakeholders','h'],['assoc','Associated stakeholder','text'],['owner','Responsible for resolution','text'],['follow','Follow-up owner','text'],['action','Required action','textarea'],
+ ['h2','Delay details (when type is “Delay”)','h'],['delayDays','Delay duration (days)','number'],['activities','Affected activities','text'],['causes','Causes','textarea'],['evidence','Supporting evidence (letters, minutes…)','textarea'],['completionImpact','Impact on completion date','text'],['recovery','Recovery measures','textarea']];
+const DFF=()=>[['dir','Direction','select',{needs:'This project depends on',feeds:'Another project depends on this one'}],['other','Other project','select',projOpts(cur())],['type','Interdependency type','select',DTY],['status','Status','select',DST],['req','Interface requirement / what is needed','textarea'],['stakeholder','Stakeholder','text'],['deadline','Required by','date'],['impact','Potential knock-on impact','textarea']];
+const AF=pid=>[['title','Action or decision','text'],['kind','Type','select',AKD],['owner','Accountable owner','text'],['authority','Decision-making authority','text'],['due','Due date','date'],['status','Status','select',AST],['issue','Linked issue','select',(()=>{const o={'':'—'};arr('issues').filter(i=>i.project===pid).forEach(i=>o[i.id]=(i.no||'')+' '+i.title);return o})()],['evidence','Evidence of closure','textarea']];
+const RF=[['month','Reporting month','month'],['cutoff','Cut-off date','date'],['preparer','Prepared by','text'],['reviewer','Reviewed by','text'],['h','Progress','h'],['planned','Planned %','number'],['actual','Actual %','number'],['schedStatus','Schedule status','select',ST],['forecastEnd','Forecast completion date','date'],
+ ['h2','Summary of works','h'],['done','Completed this month','textarea'],['ongoing','Currently ongoing','textarea'],['next','Planned next month','textarea'],['qty','Key quantities','textarea'],['milestones','Milestone status','textarea'],['links','Attachment links (photos, schedules, drawings, minutes)','textarea'],['notes','Reviewer notes','textarea']];
+const cur=()=>{const h=location.hash.slice(1);return h.startsWith('p-')?h.slice(2):''};
+
+function editP(id){
+ const p=id?P(id):{sector:'ww',status:'on'};
+ form({title:id?'Edit project details':'New project',note:id?'':'Projects can be added without limit, including the 15 wastewater projects.',fields:PF,vals:p,
+  save:async v=>{if(!v.code||!v.name){toast('Code and name are required');return false}
+   const nid=id||v.code.toLowerCase().replace(/[^a-z0-9-]+/g,'-');if(!id&&S.projects[nid]){toast('A project with this code already exists');return false}
+   const o=Object.assign({},p,v);if(id)o.code=p.code;return put('projects',nid,o,id?'Edited project details':'Created project')},
+  remove:id&&canEd?async()=>del('projects',id).then(r=>{if(r)location.hash='home';return r}):null});
+ if(id)$('#f-code').disabled=true;
+}
+function editList(pid,key,i,fields,lab){
+ const p=P(pid),L=[...(p[key]||[])],v=i===undefined?{}:L[i];
+ form({title:(i===undefined?'Add ':'Edit ')+lab,fields,vals:v,
+  save:v2=>{if(i===undefined)L.push(v2);else L[i]=v2;return put('projects',pid,Object.assign({},p,{[key]:L}),(i===undefined?'Add ':'Edit ')+lab)},
+  remove:i===undefined?null:()=>{L.splice(i,1);return put('projects',pid,Object.assign({},p,{[key]:L}),'Deleted '+lab)}});
+}
+const CF=[['name','Component','text'],['unit','Unit (km, m³, no.…)','text'],['qty','Total quantity','number'],['done','Completed quantity','number']];
+const MF=[['name','Milestone','text'],['baseline','Baseline date','date'],['forecast','Forecast date','date'],['done','Achieved','check']];
+
+function editI(id,pid){
+ const i=id?S.issues[id]:{type:'issue',priority:'m',status:'open',identified:today(),project:pid};
+ form({title:id?'Edit '+(i.no||''):'New issue or delay',note:'Identifying an associated stakeholder does not imply contractual liability.',fields:IF,vals:i,
+  save:v=>{if(!v.title){toast('Title is required');return false}const o=Object.assign({},i,v);
+   if(!id){const n=arr('issues').filter(x=>x.project===pid).length+1;o.no=(P(pid)?.code||'')+'-'+String(n).padStart(3,'0');o.hist=[]}
+   if(v.status==='closed'&&!o.closedOn)o.closedOn=today();if(v.status!=='closed')delete o.closedOn;
+   return put('issues',id||uid(),o,id?'Edited':'Logged '+ITY[o.type])},
+  remove:id&&canEd?()=>del('issues',id):null});
+}
+function noteI(id){const i=S.issues[id];
+ form({title:'Update on '+(i.no||''),fields:[['t','What is new?','textarea'],['status','Status','select',IST]],vals:{status:i.status},
+  save:v=>{if(!v.t){toast('Write the update');return false}const o=Object.assign({},i,{status:v.status,hist:[...(i.hist||[]),{at:Date.now(),by:meId,t:v.t}]});if(v.status==='closed')o.closedOn=today();return put('issues',id,o,'Added update')}});
+}
+function editD(id,pid){
+ const d=id?S.deps[id]:{type:'phys',status:'open'};
+ const vals=Object.assign({},d,id?{dir:d.from===pid?'needs':'feeds',other:d.from===pid?d.to:d.from}:{dir:'needs'});
+ form({title:id?'Edit interdependency':'New interdependency',fields:DFF(),vals,
+  save:v=>{if(!v.other){toast('Select the other project');return false}const o=Object.assign({},d,v);o.from=v.dir==='needs'?pid:v.other;o.to=v.dir==='needs'?v.other:pid;delete o.dir;delete o.other;return put('deps',id||uid(),o,id?'Edited interdependency':'Logged interdependency')},
+  remove:id?()=>del('deps',id):null});
+}
+function editA(id,pid){
+ const a=id?S.actions[id]:{kind:'act',status:'open',project:pid};
+ form({title:id?'Edit':'New action or decision',fields:AF(a.project),vals:a,
+  save:v=>{if(!v.title){toast('Title is required');return false}if(v.status==='done'&&!v.evidence&&a.status!=='done'){}return put('actions',id||uid(),Object.assign({},a,v),id?'Edited':'Created')},
+  remove:id?()=>del('actions',id):null});
+}
+
+function snapList(pid){
+ return{issues:openIss(pid).map(i=>({no:i.no,title:i.title,priority:i.priority,status:i.status})),actions:arr('actions').filter(a=>a.project===pid&&a.status!=='done').map(a=>({title:a.title,due:a.due,owner:a.owner,status:a.status}))};
+}
+function openR(id,pid){
+ let r=id?S.reports[id]:null;
+ if(!r){const p=P(pid),last=arr('reports').filter(x=>x.project===pid).sort((a,b)=>a.month<b.month?1:-1)[0]||{};
+  r={project:pid,status:'draft',month:thisMonth(),cutoff:today(),planned:p.planned,actual:p.actual,schedStatus:p.status,forecastEnd:p.forecastEnd,preparer:last.preparer||'',reviewer:last.reviewer||'',next:'',ongoing:last.next||''}}
+ pid=r.project;
+ const ro=r.status==='approved';
+ const sn=r.status==='approved'&&r.snap?r.snap:snapList(pid);
+ const prev=arr('reports').filter(x=>x.project===pid&&x.month<r.month).sort((a,b)=>a.month<b.month?1:-1)[0];
+ const extra=`<div class="box" style="margin-top:16px"><h3>${r.status==='approved'?'Open issues and actions at approval':'Open issues and actions now (saved with the report on approval)'}</h3>
+ ${prev?`<p class="note">Previous month (${fM(prev.month)}): planned ${pct(prev.planned)} · actual ${pct(prev.actual)}</p>`:''}
+ ${sn.issues.length?`<ul class="hist">${sn.issues.map(i=>`<li>${esc(i.no)} ${esc(i.title)} <small>· ${esc(PRI[i.priority]||'')} · ${esc(IST[i.status]||'')}</small></li>`).join('')}</ul>`:'<p class="tag">No open issues.</p>'}
+ ${sn.actions.length?`<ul class="hist">${sn.actions.map(a=>`<li>${esc(a.title)} <small>· ${esc(a.owner||'')} · ${fD(a.due)}</small></li>`).join('')}</ul>`:''}
+ ${(r.log||[]).length?`<h3 style="margin-top:14px">Approval history</h3><ul class="log">${r.log.slice(-6).reverse().map(e=>`<li>${esc(e.a)} <small>· ${fT(e.at)} · ${who(e.by)}</small></li>`).join('')}</ul>`:''}</div>`;
+ const rid=id||(pid+'-'+r.month);
+ const saveAs=(st,a)=>async v=>{if(!v.month){toast('Select the month');return false}
+  const nid=id||(pid+'-'+v.month);if(!id&&S.reports[nid]){toast('A report already exists for this month');return false}
+  const o=Object.assign({},r,v,{status:st});
+  if(st==='approved'){o.snap=snapList(pid);const p=P(pid);
+   const ok=await put('reports',nid,o,a);if(!ok)return false;
+   if(!p.lastReport||v.month>=p.lastReport)await put('projects',pid,Object.assign({},p,{planned:v.planned,actual:v.actual,status:v.schedStatus,forecastEnd:v.forecastEnd,lastReport:v.month}),'Updated from report '+fM(v.month));return true}
+  return put('reports',nid,o,a)};
+ const B=[];
+ if(r.status!=='approved'){B.push({l:'Submit for review',fn:saveAs('review','Submitted for review')});
+  if(canEd&&r.status==='review'){B.push({l:'Approve',cls:'',fn:saveAs('approved','Approved report')});B.push({l:'Return for revision',fn:saveAs('returned','Returned for revision')})}}
+ else if(canEd)B.push({l:'Reopen for editing',fn:async()=>put('reports',rid,Object.assign({},r,{status:'draft'}),'Approval withdrawn, reopened')});
+ form({title:'Monthly report · '+(P(pid)?.code||'')+(id?' · '+fM(r.month):''),note:`Status: ${esc(RST[r.status])}${r.status==='review'&&!canEd?' · Approval is for users with Editor access':''}${r.status==='approved'?' · Approved reports are read-only and update the project automatically':''}`,
+  fields:RF,vals:r,ro,extra,buttons:B,save:saveAs(r.status==='returned'?'draft':r.status,'Saved'),remove:id&&canEd&&r.status!=='approved'?()=>del('reports',id):null});
+ if(id)$('#f-month').disabled=true;
+}
+
+async function clearSample(){
+ form({title:'Delete sample data',note:'All issues, actions, reports and interdependencies labelled “Sample” will be deleted, and sample values cleared from projects while keeping their codes and names.',fields:[],save:async()=>{
+  for(const c of ['issues','actions','reports','deps'])for(const x of arr(c).filter(x=>x.sample))await db.doc(c+'/'+x.id).delete().catch(()=>{});
+  for(const p of arr('projects').filter(p=>p.sample)){const o={code:p.code,name:p.name,sector:p.sector,status:'on',log:p.log||[]};await put('projects',p.id,o,'Cleared sample data')}
+  toast('Sample data deleted')}});
+ $('#d-save').textContent='Confirm delete';$('#d-save').classList.add('warn');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;view='';}
+ const tb=e.target.closest('[data-tab-b]');if(tb){tab=tb.dataset.tabB;sched();return}
+ const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b===f));sched();return}
+ const a=e.target.closest('[data-act]');if(!a)return;
+ const id=a.dataset.id,i=a.dataset.i===undefined?undefined:+a.dataset.i,pid=cur();
+ ({newP:()=>editP(),editP:()=>editP(id),newC:()=>editList(id,'components',undefined,CF,'component'),editC:()=>editList(id,'components',i,CF,'component'),newM:()=>editList(id,'milestones',undefined,MF,'milestone'),editM:()=>editList(id,'milestones',i,MF,'milestone'),
+  newI:()=>editI(null,id),editI:()=>editI(id,pid),noteI:()=>noteI(id),closeI:()=>{const x=S.issues[id];put('issues',id,Object.assign({},x,{status:'closed',closedOn:today()}),'Closed')},
+  newD:()=>editD(null,id),editD:()=>editD(id,pid),newA:()=>editA(null,id),editA:()=>editA(id,pid),doneA:()=>{const x=S.actions[id];put('actions',id,Object.assign({},x,{status:'done',doneOn:today()}),'Marked done')},
+  newR:()=>openR(null,id),openR:()=>openR(id),togClosed:()=>{showClosed=!showClosed;sched()},present:()=>{present=!present;document.body.classList.toggle('present',present);tab='status';sched();window.scrollTo(0,0)},clearSample,signOut:async()=>{await sb.auth.signOut();location.hash='';location.reload()}})[a.dataset.act]?.();
+});
+document.addEventListener('change',e=>{const s=e.target.closest('[data-rd]');if(!s)return;const p=P(s.dataset.id);
+ put('projects',s.dataset.id,Object.assign({},p,{readiness:Object.assign({},p.readiness,{[s.dataset.rd]:s.value})}),'Readiness updated: '+(RDK.find(r=>r[0]===s.dataset.rd)||[])[1])});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;fillHome()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&present&&!DLG.open){present=false;document.body.classList.remove('present');sched()}});
+addEventListener('hashchange',()=>{if(present&&!location.hash.startsWith('#p-')){present=false;document.body.classList.remove('present')}if(!location.hash.startsWith('#p-'))tab='status';sched()});
+
+/* ---------- boot ---------- */
+function makeDb(){
+ return{collection:c=>({onSnapshot:(cb,err)=>{
+   const load=async()=>{const{data,error}=await sb.from(c).select('id,data');if(error){err&&err(error);return}cb({docs:data.map(r=>({id:r.id,data:()=>r.data})),metadata:{}})};
+   load();sb.channel('rt-'+c).on('postgres_changes',{event:'*',schema:'public',table:c},()=>load()).subscribe();
+   addEventListener('focus',load)}}),
+  doc:p=>{const[c,id]=p.split('/');return{
+   set:async v=>{const{error}=await sb.from(c).upsert({id,data:v,updated_at:new Date().toISOString(),updated_by:meId});if(error)throw error},
+   delete:async()=>{const{error}=await sb.from(c).delete().eq('id',id);if(error)throw error}}}};
+}
+async function start(session){
+ needLogin=false;meId=session.user.email||'';
+ try{const{data}=await sb.from('members').select('role').eq('email',meId).maybeSingle();canEd=data?.role==='editor'}catch(e){}
+ db=makeDb();view='';render();
+ const tm=setTimeout(()=>{if(!got)msg('Could not load data within 10 seconds. Check your connection.')},10000);
+ const seen=new Set();
+ COLS.forEach(c=>db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S[c]=m;seen.add(c);if(seen.size===COLS.length&&!got){got=true;clearTimeout(tm);msg('')}if(got)sched()},
+  err=>{clearTimeout(tm);msg('Could not read data. Your account may not be in the members table yet.')}));
+}
+async function boot(){
+ const U=window.SUPABASE_URL,K=window.SUPABASE_KEY;
+ if(!window.supabase||!U||!K||String(K).startsWith('PASTE')){msg('Setup needed: put the Supabase URL and key in config.js.');$('#view').innerHTML='';return}
+ sb=window.supabase.createClient(U,K);
+ const{data:{session}}=await sb.auth.getSession();
+ if(session)start(session);else{needLogin=true;render()}
+}
+boot();
+}
+</script>
+</body>
+</html>
